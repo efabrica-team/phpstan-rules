@@ -91,16 +91,19 @@ final class SelectionWhereTypeRule implements Rule
             }
 
             $databaseType = $this->structure->getColumnType($table, $column, $connection);
-            if ($databaseType === null || $this->isCompatible($databaseType, $scope->getType($value))) {
+            $valueType = $scope->getType($value);
+            if ($databaseType === null || $this->isCompatible($databaseType, $valueType)) {
                 continue;
             }
+
+            $expectedType = $valueType->isArray()->yes() ? $databaseType . '[]' : $databaseType;
 
             $errors[] = RuleErrorBuilder::message(sprintf(
                 "Column '%s.%s' expects %s, %s given.",
                 $table,
                 $column,
-                $databaseType,
-                $scope->getType($value)->describe(VerbosityLevel::typeOnly()),
+                $expectedType,
+                $valueType->describe(VerbosityLevel::typeOnly()),
             ))
                 ->identifier('efabrica.netteDatabaseSelectionWhereType')
                 ->build();
@@ -211,6 +214,12 @@ final class SelectionWhereTypeRule implements Rule
 
     private function isCompatible(string $databaseType, Type $valueType): bool
     {
+        // NetteDatabase expands array values passed to where() into an IN
+        // condition, so compare the database type with the array item type.
+        if ($valueType->isArray()->yes()) {
+            return $this->isCompatible($databaseType, $valueType->getIterableValueType());
+        }
+
         if ($databaseType === 'string' || $databaseType === 'bin') {
             return (new StringType())->isSuperTypeOf($valueType)->yes();
         }

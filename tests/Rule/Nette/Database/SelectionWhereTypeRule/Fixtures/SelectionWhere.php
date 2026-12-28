@@ -48,5 +48,11 @@ final class SelectionWhere
 
         $this->reportingExplorer = $explorer;
         $this->reportingExplorer->table('users')->where('id = ?', 1);
+
+        $ids = [1, 2, 3];
+        $this->defaultExplorer->table('users')->where('id', $ids);
+
+        $mixedIds = [1, '2'];
+        $this->defaultExplorer->table('users')->where('id', $mixedIds);
     }
 }

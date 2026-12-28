@@ -51,6 +51,7 @@ final class SelectionWhereTypeRuleTest extends RuleTestCase
             ["Column 'users.required_at' is not nullable, but NULL is used in the condition.", 43],
             ["Unknown column 'users.unknown'.", 47],
             ["Column 'users.id' expects string, int given.", 50],
+            ["Column 'users.id' expects int[], array<int, int|string> given.", 56],
         ]);
     }
 }
