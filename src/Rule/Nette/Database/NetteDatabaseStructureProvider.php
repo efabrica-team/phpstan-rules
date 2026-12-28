@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Efabrica\PHPStanRules\Rule\Nette\Database;
 
-use Nette\Database\Explorer;
 use Nette\Database\Helpers;
 use Nette\Database\IStructure;
 use Throwable;
@@ -16,19 +15,17 @@ use function is_string;
 /** Reads and normalizes metadata exposed by Nette Database. */
 final class NetteDatabaseStructureProvider
 {
-    /** @var array<string, IStructure> */
+    /** @var array<string, IStructure|array<string, list<array<string, mixed>>>> */
     private readonly array $structures;
 
     /**
-     * @param array<string, IStructure|Explorer> $structures
+     * @param array<string, IStructure|array<string, list<array<string, mixed>>>> $structures
      */
     public function __construct(array $structures = [])
     {
         $normalizedStructures = [];
         foreach ($structures as $name => $configuredStructure) {
-            $normalizedStructures[$name] = $configuredStructure instanceof Explorer
-                ? $configuredStructure->getStructure()
-                : $configuredStructure;
+            $normalizedStructures[$name] = $configuredStructure;
         }
         $this->structures = $normalizedStructures;
     }
@@ -54,7 +51,7 @@ final class NetteDatabaseStructureProvider
     {
         foreach ($this->getStructures($connection) as $structure) {
             try {
-                foreach ($structure->getTables() as $tableMetadata) {
+                foreach ($this->getTables($structure) as $tableMetadata) {
                     if (($tableMetadata['name'] ?? null) === $table || ($tableMetadata['fullName'] ?? null) === $table) {
                         return true;
                     }
@@ -77,7 +74,7 @@ final class NetteDatabaseStructureProvider
     {
         foreach ($this->getStructures($connection) as $structure) {
             try {
-                foreach ($structure->getColumns($table) as $columnMetadata) {
+                foreach ($this->getColumns($structure, $table) as $columnMetadata) {
                     if (($columnMetadata['name'] ?? null) === $column) {
                         return $columnMetadata;
                     }
@@ -90,7 +87,7 @@ final class NetteDatabaseStructureProvider
         return null;
     }
 
-    /** @return list<IStructure> */
+    /** @return list<IStructure|array<string, list<array<string, mixed>>>> */
     private function getStructures(?string $connection): array
     {
         if ($connection !== null && isset($this->structures[$connection])) {
@@ -100,5 +97,21 @@ final class NetteDatabaseStructureProvider
         // Without an explicit route, inspecting an arbitrary schema would be
         // unsafe when multiple connections contain the same table names.
         return count($this->structures) === 1 ? array_values($this->structures) : [];
+    }
+
+    /** @param IStructure|array<string, list<array<string, mixed>>> $structure */
+    private function getTables($structure): array
+    {
+        if ($structure instanceof IStructure) {
+            return $structure->getTables();
+        }
+
+        return array_map(static fn (string $name): array => ['name' => $name], array_keys($structure));
+    }
+
+    /** @param IStructure|array<string, list<array<string, mixed>>> $structure */
+    private function getColumns($structure, string $table): array
+    {
+        return $structure instanceof IStructure ? $structure->getColumns($table) : ($structure[$table] ?? []);
     }
 }

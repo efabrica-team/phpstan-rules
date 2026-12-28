@@ -39,8 +39,8 @@ services:
         tags:
             - phpstan.rules.rule
 
-    # Configure netteDatabaseStructures with Explorer services in the consuming
-    # project's PHPStan configuration to enable schema-aware checks.
+    # Configure netteDatabaseStructures with database structure metadata in the
+    # consuming project's PHPStan configuration to enable schema-aware checks.
     -
         factory: Efabrica\PHPStanRules\Rule\Nette\Database\NetteDatabaseStructureProvider(%netteDatabaseStructures%)
     -

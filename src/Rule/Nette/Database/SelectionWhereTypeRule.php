@@ -197,16 +197,16 @@ final class SelectionWhereTypeRule implements Rule
         }
 
         if (!$root instanceof PropertyFetch || !$root->name instanceof Identifier) {
-            return null;
+            return 'default';
         }
 
         $classReflection = $scope->getClassReflection();
         if ($classReflection === null) {
-            return null;
+            return 'default';
         }
 
         $key = $classReflection->getName() . '::$' . $root->name->toString();
-        return $this->connectionMap[$key] ?? null;
+        return $this->connectionMap[$key] ?? 'default';
     }
 
     private function isCompatible(string $databaseType, Type $valueType): bool

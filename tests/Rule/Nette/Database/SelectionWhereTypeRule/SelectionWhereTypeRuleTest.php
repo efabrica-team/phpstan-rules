@@ -30,7 +30,6 @@ final class SelectionWhereTypeRuleTest extends RuleTestCase
                 'reporting' => new ReportingStructure(),
             ]),
             [
-                'Efabrica\\PHPStanRules\\Tests\\Rule\\Nette\\Database\\SelectionWhereTypeRule\\Fixtures\\SelectionWhere::$defaultExplorer' => 'default',
                 'Efabrica\\PHPStanRules\\Tests\\Rule\\Nette\\Database\\SelectionWhereTypeRule\\Fixtures\\SelectionWhere::$reportingExplorer' => 'reporting',
             ],
         );

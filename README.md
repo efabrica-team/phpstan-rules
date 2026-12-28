@@ -496,17 +496,23 @@ class InjectPresenter
 
 The rule checks values passed to `Nette\Database\Table\Selection::where()` against
 the column types returned by Nette Database's structure reflection. Connect the
-rule to the same `Explorer` services used by the application:
+rule to database structure metadata:
 
 ```neon
 parameters:
     netteDatabaseStructures:
-        default: @database.default.context
+        default:
+            users:
+                -
+                    name: id
+                    nativetype: INT
+                    nullable: false
 ```
 
-The values are references to existing Nette `Explorer` services. The rule does
-not create another database connection. Index usage checks are intentionally not
-part of this rule yet.
+The values are structure metadata, not `Explorer` services. In normal projects
+they should be generated dynamically from the application's Nette container;
+the example above only shows the expected shape. Index usage checks are
+intentionally not part of this rule yet.
 
 For applications with multiple Explorer services, configure named structures and
 map the Explorer variable/property name used in the source code:
@@ -514,8 +520,9 @@ map the Explorer variable/property name used in the source code:
 ```neon
 parameters:
     netteDatabaseStructures:
-        application1: @database.application1.context
-        application2: @database.application2.context
+        default: <generated default structure>
+        application1: <generated application1 structure>
+        application2: <generated application2 structure>
     netteDatabaseSelectionConnectionMap:
         App\\Repository\\SomeRepository::$application1Explorer: application1
         App\\Repository\\SomeRepository::$application2Explorer: application2
@@ -526,9 +533,9 @@ The mapping is applied to calls such as
 
 #### Example with multiple Nette Database connections
 
-If the Nette Database extension already creates several `.context` services,
-use these services directly in the PHPStan configuration. The `.context`
-service is the concrete `Explorer` instance created for that connection.
+The dynamic loader may use the application's `.context` or `.explorer`
+services internally to generate these metadata arrays. Those runtime services
+are never passed to the PHPStan rule.
 
 ```neon
 includes:
@@ -537,9 +544,9 @@ includes:
 
 parameters:
     netteDatabaseStructures:
-        default: @database.default.context
-        application1: @database.application1.context
-        application2: @database.application2.context
+        default: <generated default structure>
+        application1: <generated application1 structure>
+        application2: <generated application2 structure>
 
     netteDatabaseSelectionConnectionMap:
         App\\Repository\\SomeRepository::$defaultExplorer: default
@@ -569,17 +576,24 @@ final class SomeRepository
 
 the map selects `application1` for `$this->application1Explorer`.
 
-PHPStan cannot infer this routing from the DI container. At analysis time both
-services have the same static type, `Explorer`, and PHPStan does not follow
-which service was injected into each application property. The connection map
-is therefore not a second service registration; it is only static routing
-metadata connecting a PHP variable/property name to an entry in
-`netteDatabaseStructures`. If an application has only one Explorer, the map can
-be omitted. With multiple Explorers, calls without an explicit property route
-are skipped rather than checked against an arbitrary database schema.
+PHPStan cannot infer this routing from the DI container. The connection map is
+static routing metadata connecting a PHP property to an entry in
+`netteDatabaseStructures`. If an application has only one structure, the map can
+be omitted. With multiple structures, unmapped properties use `default` and the
+map only contains exceptions.
 
-The database credentials and connection definitions remain in the application
-configuration. PHPStan only reuses the already registered Explorer services;
-it does not require separate connection definitions. The PHPStan process must
-still be able to load the application DI configuration and reach the databases
-when Nette has to build or refresh its structure metadata cache.
+#### Dynamic database configuration
+
+For an application-specific setup, copy the example
+`examples/phpstan-database.php` to
+the application root and include it from PHPStan:
+
+```neon
+includes:
+    - phpstan-database.php
+```
+
+The example loads `app/bootstrap.php`, finds the `Explorer` services through
+`findByType(Explorer::class)`, reads their structure metadata, and returns it as
+`netteDatabaseStructures`. The application bootstrap remains the source of
+truth for the application configuration.
