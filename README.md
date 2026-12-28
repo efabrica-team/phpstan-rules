@@ -491,3 +491,95 @@ class InjectPresenter
     public OtherInjectedClass $otherService;
     ...
 ```
+
+### Nette Database - Selection where value types
+
+The rule checks values passed to `Nette\Database\Table\Selection::where()` against
+the column types returned by Nette Database's structure reflection. Connect the
+rule to the same `Explorer` services used by the application:
+
+```neon
+parameters:
+    netteDatabaseStructures:
+        default: @database.default.context
+```
+
+The values are references to existing Nette `Explorer` services. The rule does
+not create another database connection. Index usage checks are intentionally not
+part of this rule yet.
+
+For applications with multiple Explorer services, configure named structures and
+map the Explorer variable/property name used in the source code:
+
+```neon
+parameters:
+    netteDatabaseStructures:
+        application1: @database.application1.context
+        application2: @database.application2.context
+    netteDatabaseSelectionConnectionMap:
+        App\\Repository\\SomeRepository::$application1Explorer: application1
+        App\\Repository\\SomeRepository::$application2Explorer: application2
+```
+
+The mapping is applied to calls such as
+`$this->application1Explorer->table('users')->where(...)`.
+
+#### Example with multiple Nette Database connections
+
+If the Nette Database extension already creates several `.context` services,
+use these services directly in the PHPStan configuration. The `.context`
+service is the concrete `Explorer` instance created for that connection.
+
+```neon
+includes:
+    - vendor/efabrica/phpstan-rules/extension.neon
+    - vendor/efabrica/phpstan-rules/rules.neon
+
+parameters:
+    netteDatabaseStructures:
+        default: @database.default.context
+        application1: @database.application1.context
+        application2: @database.application2.context
+
+    netteDatabaseSelectionConnectionMap:
+        App\\Repository\\SomeRepository::$defaultExplorer: default
+        App\\Repository\\SomeRepository::$application1Explorer: application1
+        App\\Repository\\SomeRepository::$application2Explorer: application2
+```
+
+The keys in `netteDatabaseSelectionConnectionMap` are fully qualified PHP class
+names and property names, not Nette service names. For example, with this code:
+
+```php
+final class SomeRepository
+{
+    public function __construct(
+        private Explorer $defaultExplorer,
+        private Explorer $application1Explorer,
+    ) {
+    }
+
+    public function find(int $id): void
+    {
+        $this->defaultExplorer->table('users')->where('id = ?', $id);
+        $this->application1Explorer->table('users')->where('id = ?', $id);
+    }
+}
+```
+
+the map selects `application1` for `$this->application1Explorer`.
+
+PHPStan cannot infer this routing from the DI container. At analysis time both
+services have the same static type, `Explorer`, and PHPStan does not follow
+which service was injected into each application property. The connection map
+is therefore not a second service registration; it is only static routing
+metadata connecting a PHP variable/property name to an entry in
+`netteDatabaseStructures`. If an application has only one Explorer, the map can
+be omitted. With multiple Explorers, calls without an explicit property route
+are skipped rather than checked against an arbitrary database schema.
+
+The database credentials and connection definitions remain in the application
+configuration. PHPStan only reuses the already registered Explorer services;
+it does not require separate connection definitions. The PHPStan process must
+still be able to load the application DI configuration and reach the databases
+when Nette has to build or refresh its structure metadata cache.

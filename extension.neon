@@ -5,6 +5,8 @@ parameters:
     translateCalls: []
     allowedTranslateConcatenationPatterns: []
     conditionSlowCalls: []
+    netteDatabaseStructures: []
+    netteDatabaseSelectionConnectionMap: []
 
 parametersSchema:
     disabledMethodCalls: arrayOf(arrayOf(string(), string()))
@@ -13,6 +15,8 @@ parametersSchema:
     translateCalls: arrayOf(string())
     allowedTranslateConcatenationPatterns: arrayOf(string())
     conditionSlowCalls: arrayOf(string())
+    netteDatabaseStructures: array()
+    netteDatabaseSelectionConnectionMap: arrayOf(string())
 
 services:
     - PhpParser\NodeFinder

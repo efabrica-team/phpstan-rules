@@ -1,0 +1,233 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Efabrica\PHPStanRules\Rule\Nette\Database;
+
+use Efabrica\PHPStanRules\Resolver\NameResolver;
+use Nette\Database\Table\Selection;
+use PhpParser\Node;
+use PhpParser\Node\Arg;
+use PhpParser\Node\Expr;
+use PhpParser\Node\Expr\Array_;
+use PhpParser\Node\Expr\ConstFetch;
+use PhpParser\Node\Expr\MethodCall;
+use PhpParser\Node\Expr\PropertyFetch;
+use PhpParser\Node\Identifier;
+use PhpParser\Node\Name;
+use PhpParser\Node\Scalar\String_;
+use PHPStan\Analyser\Scope;
+use PHPStan\Rules\Rule;
+use PHPStan\Rules\RuleErrorBuilder;
+use PHPStan\Type\BooleanType;
+use PHPStan\Type\FloatType;
+use PHPStan\Type\IntegerType;
+use PHPStan\Type\ObjectType;
+use PHPStan\Type\StringType;
+use PHPStan\Type\Type;
+use PHPStan\Type\UnionType;
+use PHPStan\Type\VerbosityLevel;
+use function array_filter;
+use function array_slice;
+use function array_values;
+use function count;
+use function preg_match;
+use function preg_match_all;
+use function sprintf;
+use function strtolower;
+use function trim;
+
+/** @implements Rule<MethodCall> */
+final class SelectionWhereTypeRule implements Rule
+{
+    /** @param array<string, string> $connectionMap keyed by FQCN::$property */
+    public function __construct(
+        private readonly NameResolver $nameResolver,
+        private readonly NetteDatabaseStructureProvider $structure,
+        private readonly array $connectionMap = [],
+    ) {
+    }
+
+    public function getNodeType(): string
+    {
+        return MethodCall::class;
+    }
+
+    public function processNode(Node $node, Scope $scope): array
+    {
+        if (!$node instanceof MethodCall || $this->nameResolver->resolve($node->name) !== 'where') {
+            return [];
+        }
+        if (!(new ObjectType(Selection::class))->isSuperTypeOf($scope->getType($node->var))->yes()) {
+            return [];
+        }
+
+        $table = $this->resolveTable($node->var);
+        if ($table === null || $node->getArgs() === []) {
+            return [];
+        }
+
+        $errors = [];
+        $connection = $this->resolveConnection($node->var, $scope);
+        foreach ($this->extractChecks($node->getArgs()) as [$column, $value, $requiresNullable]) {
+            if ($this->structure->hasTable($table, $connection) && !$this->structure->hasColumn($table, $column, $connection)) {
+                $errors[] = RuleErrorBuilder::message(sprintf("Unknown column '%s.%s'.", $table, $column))
+                    ->identifier('efabrica.netteDatabaseSelectionWhereUnknownColumn')
+                    ->build();
+                continue;
+            }
+
+            if ($requiresNullable) {
+                if ($this->structure->getColumnNullable($table, $column, $connection) === false) {
+                    $errors[] = RuleErrorBuilder::message(sprintf(
+                        "Column '%s.%s' is not nullable, but NULL is used in the condition.",
+                        $table,
+                        $column,
+                    ))
+                        ->identifier('efabrica.netteDatabaseSelectionWhereNullOnNonNullable')
+                        ->build();
+                }
+                continue;
+            }
+
+            $databaseType = $this->structure->getColumnType($table, $column, $connection);
+            if ($databaseType === null || $this->isCompatible($databaseType, $scope->getType($value))) {
+                continue;
+            }
+
+            $errors[] = RuleErrorBuilder::message(sprintf(
+                "Column '%s.%s' expects %s, %s given.",
+                $table,
+                $column,
+                $databaseType,
+                $scope->getType($value)->describe(VerbosityLevel::typeOnly()),
+            ))
+                ->identifier('efabrica.netteDatabaseSelectionWhereType')
+                ->build();
+        }
+
+        return $errors;
+    }
+
+    /**
+     * @param list<Arg> $args
+     * @return list<array{string, Expr, bool}>
+     */
+    private function extractChecks(array $args): array
+    {
+        $condition = $args[0]->value;
+        if ($condition instanceof Array_) {
+            $checks = [];
+            foreach ($condition->items as $item) {
+                if ($item === null || !$item->key instanceof String_) {
+                    continue;
+                }
+                $column = $this->columnFromCondition($item->key->value);
+                if ($column !== null) {
+                    $checks[] = [$column, $item->value, $this->isNullExpression($item->value)];
+                }
+            }
+            return $checks;
+        }
+
+        if (!$condition instanceof String_) {
+            return [];
+        }
+
+        $checks = [];
+        if (preg_match_all(
+            '/(?:[A-Za-z_][A-Za-z0-9_]*\.)?([A-Za-z_][A-Za-z0-9_]*)\s+IS\s+(?:NOT\s+)?NULL/i',
+            $condition->value,
+            $matches,
+        ) > 0) {
+            foreach ($matches[1] as $column) {
+                $checks[] = [$column, new ConstFetch(new Name('null')), true];
+            }
+        }
+
+        if (count($args) === 1) {
+            return $checks;
+        }
+
+        $column = $this->columnFromCondition($condition->value);
+        $values = array_values(array_filter(array_slice($args, 1), static fn (Arg $arg): bool => !$arg->unpack));
+        if ($column !== null && isset($values[0])) {
+            $checks[] = [$column, $values[0]->value, $this->isNullExpression($values[0]->value)];
+        }
+        return $checks;
+    }
+
+    private function isNullExpression(Expr $expr): bool
+    {
+        return $expr instanceof ConstFetch && strtolower($expr->name->toString()) === 'null';
+    }
+
+    private function columnFromCondition(?string $condition): ?string
+    {
+        if ($condition === null || preg_match(
+            '/^\s*(?:[A-Za-z_][A-Za-z0-9_]*\.)?([A-Za-z_][A-Za-z0-9_]*)\s*(?:=|<>|!=|<=|>=|<|>|LIKE|IN|IS)?/i',
+            trim($condition),
+            $matches,
+        ) !== 1) {
+            return null;
+        }
+
+        return $matches[1];
+    }
+
+    private function resolveTable(Expr $expr): ?string
+    {
+        if (!$expr instanceof MethodCall || $this->nameResolver->resolve($expr->name) !== 'table') {
+            return null;
+        }
+
+        $arg = $expr->getArgs()[0] ?? null;
+        return $arg !== null && $arg->value instanceof String_ ? $arg->value->value : null;
+    }
+
+    private function resolveConnection(Expr $expr, Scope $scope): ?string
+    {
+        if (!$expr instanceof MethodCall) {
+            return null;
+        }
+
+        $root = $expr->var;
+        while ($root instanceof MethodCall) {
+            $root = $root->var;
+        }
+
+        if (!$root instanceof PropertyFetch || !$root->name instanceof Identifier) {
+            return null;
+        }
+
+        $classReflection = $scope->getClassReflection();
+        if ($classReflection === null) {
+            return null;
+        }
+
+        $key = $classReflection->getName() . '::$' . $root->name->toString();
+        return $this->connectionMap[$key] ?? null;
+    }
+
+    private function isCompatible(string $databaseType, Type $valueType): bool
+    {
+        if ($databaseType === 'string' || $databaseType === 'bin') {
+            return (new StringType())->isSuperTypeOf($valueType)->yes();
+        }
+        if ($databaseType === 'int') {
+            return (new IntegerType())->isSuperTypeOf($valueType)->yes();
+        }
+        if ($databaseType === 'float' || $databaseType === 'decimal') {
+            return (new UnionType([new IntegerType(), new FloatType()]))->isSuperTypeOf($valueType)->yes();
+        }
+        if ($databaseType === 'bool') {
+            return (new BooleanType())->isSuperTypeOf($valueType)->yes();
+        }
+        if ($databaseType === 'date' || $databaseType === 'datetime' || $databaseType === 'time') {
+            return (new ObjectType('DateTimeInterface'))->isSuperTypeOf($valueType)->yes()
+                || (new StringType())->isSuperTypeOf($valueType)->yes();
+        }
+
+        return true;
+    }
+}
