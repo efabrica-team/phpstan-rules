@@ -47,6 +47,8 @@ services:
         factory: Efabrica\PHPStanRules\Rule\Nette\Database\SelectionWhereTypeRule
         arguments:
             connectionMap: %netteDatabaseSelectionConnectionMap%
+            checkExplicitMixed: %checkExplicitMixed%
+            checkImplicitMixed: %checkImplicitMixed%
         tags:
             - phpstan.rules.rule
 

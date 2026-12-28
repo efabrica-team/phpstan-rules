@@ -13,6 +13,8 @@ use PHPStan\Testing\RuleTestCase;
 
 final class SelectionWhereTypeRuleTest extends RuleTestCase
 {
+    private bool $checkExplicitMixed = false;
+
     public static function getAdditionalConfigFiles(): array
     {
         return [
@@ -32,7 +34,10 @@ final class SelectionWhereTypeRuleTest extends RuleTestCase
             [
                 'Efabrica\\PHPStanRules\\Tests\\Rule\\Nette\\Database\\SelectionWhereTypeRule\\Fixtures\\SelectionWhere::$defaultExplorer' => 'default',
                 'Efabrica\\PHPStanRules\\Tests\\Rule\\Nette\\Database\\SelectionWhereTypeRule\\Fixtures\\SelectionWhere::$reportingExplorer' => 'reporting',
+                'Efabrica\\PHPStanRules\\Tests\\Rule\\Nette\\Database\\SelectionWhereTypeRule\\Fixtures\\MixedSelection::$explorer' => 'default',
             ],
+            $this->checkExplicitMixed,
+            false,
         );
     }
 
@@ -60,6 +65,19 @@ final class SelectionWhereTypeRuleTest extends RuleTestCase
                 64,
                 "Check netteDatabaseSelectionConnectionMap for Explorer property 'Efabrica\\PHPStanRules\\Tests\\Rule\\Nette\\Database\\SelectionWhereTypeRule\\Fixtures\\SelectionWhere::\$defaultExplorer'.",
             ],
+        ]);
+    }
+
+    public function testMixedIsIgnoredWhenMixedChecksAreDisabled(): void
+    {
+        $this->analyse([__DIR__ . '/Fixtures/MixedSelection.php'], []);
+    }
+
+    public function testMixedIsReportedWhenExplicitMixedChecksAreEnabled(): void
+    {
+        $this->checkExplicitMixed = true;
+        $this->analyse([__DIR__ . '/Fixtures/MixedSelection.php'], [
+            ["Column 'users.id' expects int, mixed given.", 16],
         ]);
     }
 }

@@ -514,6 +514,11 @@ they should be generated dynamically from the application's Nette container;
 the example above only shows the expected shape. Index usage checks are
 intentionally not part of this rule yet.
 
+Values with type `mixed` are checked only when PHPStan has mixed checks enabled
+(`checkExplicitMixed` or `checkImplicitMixed`). This keeps the rule aligned with
+the selected PHPStan level; for example, the default level 8 configuration does
+not report the mixed value, while level 9 enables `checkExplicitMixed`.
+
 For applications with multiple Explorer services, configure named structures and
 map the Explorer variable/property name used in the source code:
 

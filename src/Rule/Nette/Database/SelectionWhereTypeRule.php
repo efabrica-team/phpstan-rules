@@ -22,6 +22,7 @@ use PHPStan\Rules\RuleErrorBuilder;
 use PHPStan\Type\BooleanType;
 use PHPStan\Type\FloatType;
 use PHPStan\Type\IntegerType;
+use PHPStan\Type\MixedType;
 use PHPStan\Type\ObjectType;
 use PHPStan\Type\StringType;
 use PHPStan\Type\Type;
@@ -45,6 +46,8 @@ final class SelectionWhereTypeRule implements Rule
         private readonly NameResolver $nameResolver,
         private readonly NetteDatabaseStructureProvider $structure,
         private readonly array $connectionMap = [],
+        private readonly bool $checkExplicitMixed = false,
+        private readonly bool $checkImplicitMixed = false,
     ) {
     }
 
@@ -112,7 +115,7 @@ final class SelectionWhereTypeRule implements Rule
             ? $this->extractPrimaryChecks($table, $node->getArgs(), $connection)
             : $this->extractChecks($node->getArgs());
         foreach ($checks as [$column, $value, $requiresNullable]) {
-            if ($this->structure->hasTable($table, $connection) && !$this->structure->hasColumn($table, $column, $connection)) {
+            if (!$this->structure->hasColumn($table, $column, $connection)) {
                 $errors[] = RuleErrorBuilder::message(sprintf("Unknown column '%s.%s'.", $table, $column))
                     ->identifier('efabrica.netteDatabaseSelectionWhereUnknownColumn')
                     ->build();
@@ -134,6 +137,9 @@ final class SelectionWhereTypeRule implements Rule
 
             $databaseType = $this->structure->getColumnType($table, $column, $connection);
             $valueType = $scope->getType($value);
+            if ($valueType instanceof MixedType && !$this->checkExplicitMixed && !$this->checkImplicitMixed) {
+                continue;
+            }
             if ($databaseType === null || $this->isCompatible($databaseType, $valueType)) {
                 continue;
             }
