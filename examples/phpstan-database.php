@@ -16,6 +16,7 @@ use Nette\DI\Container;
 $container = require __DIR__ . '/app/bootstrap.php';
 
 $structures = [];
+$connectionByServiceId = [];
 foreach ($container->findByType(Explorer::class) as $serviceId) {
     if (preg_match('/^database\.([^.]+)\.(?:context|explorer)$/', $serviceId, $matches) !== 1) {
         continue;
@@ -27,6 +28,7 @@ foreach ($container->findByType(Explorer::class) as $serviceId) {
     }
 
     $connectionName = $matches[1];
+    $connectionByServiceId[$serviceId] = $connectionName;
     if (isset($structures[$connectionName])) {
         continue;
     }
@@ -42,8 +44,26 @@ foreach ($container->findByType(Explorer::class) as $serviceId) {
     $structures[$connectionName] = $tables;
 }
 
+// The container can tell us which connection a service belongs to, but it
+// cannot tell us which Explorer service was injected into a PHP property.
+// The default connection does not need to be listed here. Keep only the
+// application-specific exceptions next to the bootstrap and convert the
+// service references to the connection names used above.
+$explorerProperties = [
+    'App\\Repository\\UserRepository::$defaultExplorer' => 'database.default.context',
+    'App\\Repository\\ReportRepository::$application1Explorer' => 'database.application1.context',
+];
+
+$connectionMap = [];
+foreach ($explorerProperties as $property => $serviceId) {
+    if (isset($connectionByServiceId[$serviceId])) {
+        $connectionMap[$property] = $connectionByServiceId[$serviceId];
+    }
+}
+
 return [
     'parameters' => [
         'netteDatabaseStructures' => $structures,
+        'netteDatabaseSelectionConnectionMap' => $connectionMap,
     ],
 ];

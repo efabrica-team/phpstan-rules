@@ -60,5 +60,6 @@ final class SelectionWhere
 
         $this->unmappedExplorer = $explorer;
         $this->unmappedExplorer->table('users')->where('id', 1);
+        $this->unmappedExplorer->table('users')->where('unknown', 1);
     }
 }

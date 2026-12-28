@@ -578,13 +578,13 @@ the map selects `application1` for `$this->application1Explorer`.
 
 PHPStan cannot infer this routing from the DI container. The connection map is
 static routing metadata connecting a PHP property to an entry in
-`netteDatabaseStructures`. If an application has only one structure, the map can
-be omitted and that structure is used automatically. With multiple structures,
-every used Explorer property must be mapped. An unmapped property reports
-`efabrica.netteDatabaseSelectionMissingConnectionMapping`, so a missing mapping
-cannot silently analyze a selection against the wrong database. A mapping to a
+`netteDatabaseStructures`. If an application has one structure, the map can be
+omitted. With multiple structures, an unmapped property uses the `default`
+structure; the map only needs to contain exceptions. A mapping to a
 non-existent structure reports
-`efabrica.netteDatabaseSelectionMissingStructure`.
+`efabrica.netteDatabaseSelectionMissingStructure`. If multiple structures are
+configured without a `default` structure, an unmapped property reports
+`efabrica.netteDatabaseSelectionMissingConnectionMapping`.
 
 #### Dynamic database configuration
 
@@ -599,5 +599,11 @@ includes:
 
 The example loads `app/bootstrap.php`, finds the `Explorer` services through
 `findByType(Explorer::class)`, reads their structure metadata, and returns it as
-`netteDatabaseStructures`. The application bootstrap remains the source of
-truth for the application configuration.
+`netteDatabaseStructures`. It also converts the configured property-to-service
+references into `netteDatabaseSelectionConnectionMap`.
+
+The container exposes service IDs, but it does not expose which service was
+injected into a particular PHP property. Therefore the example contains a small
+`$explorerProperties` list that must be adjusted for the application. It uses
+service IDs only as the input and emits the connection names used by the
+generated structures; the PHPStan map keys remain `FQCN::$property`.

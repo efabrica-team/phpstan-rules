@@ -54,7 +54,7 @@ final class SelectionWhereTypeRuleTest extends RuleTestCase
             ["Column 'users.id' expects string, int given.", 51],
             ["Column 'users.id' expects int, string given.", 53],
             ["Column 'users.id' expects int[], array<int, int|string> given.", 59],
-            ["Unable to determine the database structure for 'Efabrica\\PHPStanRules\\Tests\\Rule\\Nette\\Database\\SelectionWhereTypeRule\\Fixtures\\SelectionWhere::\$unmappedExplorer'. Configure netteDatabaseSelectionConnectionMap.", 62],
+            ["Unknown column 'users.unknown'.", 63],
         ]);
     }
 }

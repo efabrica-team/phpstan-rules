@@ -258,6 +258,10 @@ final class SelectionWhereTypeRule implements Rule
             return $this->connectionMap[$key];
         }
 
+        if ($this->structure->hasStructure('default')) {
+            return 'default';
+        }
+
         return $this->structure->hasMultipleStructures() ? null : 'default';
     }
 
