@@ -30,6 +30,7 @@ final class SelectionWhereTypeRuleTest extends RuleTestCase
                 'reporting' => new ReportingStructure(),
             ]),
             [
+                'Efabrica\\PHPStanRules\\Tests\\Rule\\Nette\\Database\\SelectionWhereTypeRule\\Fixtures\\SelectionWhere::$defaultExplorer' => 'default',
                 'Efabrica\\PHPStanRules\\Tests\\Rule\\Nette\\Database\\SelectionWhereTypeRule\\Fixtures\\SelectionWhere::$reportingExplorer' => 'reporting',
             ],
         );
@@ -38,20 +39,22 @@ final class SelectionWhereTypeRuleTest extends RuleTestCase
     public function testWhereValueTypes(): void
     {
         $this->analyse([__DIR__ . '/Fixtures/SelectionWhere.php'], [
-            ["Column 'users.id' expects int, string given.", 28],
-            ["Column 'users.name' expects string, int given.", 29],
-            ["Column 'users.active' expects bool, string given.", 30],
-            ["Column 'users.score' expects float, string given.", 31],
-            ["Column 'users.amount' expects decimal, true given.", 32],
-            ["Column 'users.created' expects datetime, int given.", 33],
-            ["Column 'users.payload' expects bin, int given.", 34],
-            ["Column 'users.required_text' is not nullable, but NULL is used in the condition.", 40],
+            ["Column 'users.id' expects int, string given.", 29],
+            ["Column 'users.name' expects string, int given.", 30],
+            ["Column 'users.active' expects bool, string given.", 31],
+            ["Column 'users.score' expects float, string given.", 32],
+            ["Column 'users.amount' expects decimal, true given.", 33],
+            ["Column 'users.created' expects datetime, int given.", 34],
+            ["Column 'users.payload' expects bin, int given.", 35],
             ["Column 'users.required_text' is not nullable, but NULL is used in the condition.", 41],
-            ["Column 'users.required_at' is not nullable, but NULL is used in the condition.", 42],
+            ["Column 'users.required_text' is not nullable, but NULL is used in the condition.", 42],
             ["Column 'users.required_at' is not nullable, but NULL is used in the condition.", 43],
-            ["Unknown column 'users.unknown'.", 47],
-            ["Column 'users.id' expects string, int given.", 50],
-            ["Column 'users.id' expects int[], array<int, int|string> given.", 56],
+            ["Column 'users.required_at' is not nullable, but NULL is used in the condition.", 44],
+            ["Unknown column 'users.unknown'.", 48],
+            ["Column 'users.id' expects string, int given.", 51],
+            ["Column 'users.id' expects int, string given.", 53],
+            ["Column 'users.id' expects int[], array<int, int|string> given.", 59],
+            ["Unable to determine the database structure for 'Efabrica\\PHPStanRules\\Tests\\Rule\\Nette\\Database\\SelectionWhereTypeRule\\Fixtures\\SelectionWhere::\$unmappedExplorer'. Configure netteDatabaseSelectionConnectionMap.", 62],
         ]);
     }
 }
@@ -63,7 +66,7 @@ class TestStructure implements IStructure
     public function getColumns(string $table): array
     {
         return [
-            ['name' => 'id', 'nativetype' => 'INT'],
+            ['name' => 'id', 'nativetype' => 'INT', 'primary' => true],
             ['name' => 'name', 'nativetype' => 'VARCHAR'],
             ['name' => 'active', 'nativetype' => 'BOOL'],
             ['name' => 'score', 'nativetype' => 'FLOAT'],

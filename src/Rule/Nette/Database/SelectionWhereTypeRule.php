@@ -55,7 +55,11 @@ final class SelectionWhereTypeRule implements Rule
 
     public function processNode(Node $node, Scope $scope): array
     {
-        if (!$node instanceof MethodCall || $this->nameResolver->resolve($node->name) !== 'where') {
+        if (!$node instanceof MethodCall) {
+            return [];
+        }
+        $methodName = $this->nameResolver->resolve($node->name);
+        if ($methodName !== 'where' && $methodName !== 'wherePrimary') {
             return [];
         }
         if (!(new ObjectType(Selection::class))->isSuperTypeOf($scope->getType($node->var))->yes()) {
@@ -69,7 +73,31 @@ final class SelectionWhereTypeRule implements Rule
 
         $errors = [];
         $connection = $this->resolveConnection($node->var, $scope);
-        foreach ($this->extractChecks($node->getArgs()) as [$column, $value, $requiresNullable]) {
+        $connectionReference = $this->resolveConnectionReference($node->var, $scope);
+        if ($connection === null) {
+            $errors[] = RuleErrorBuilder::message(sprintf(
+                "Unable to determine the database structure for '%s'. Configure netteDatabaseSelectionConnectionMap.",
+                $connectionReference,
+            ))
+                ->identifier('efabrica.netteDatabaseSelectionMissingConnectionMapping')
+                ->build();
+            return $errors;
+        }
+        if (!$this->structure->hasStructure($connection)) {
+            $errors[] = RuleErrorBuilder::message(sprintf(
+                "Database structure '%s' configured for '%s' was not found.",
+                $connection,
+                $connectionReference,
+            ))
+                ->identifier('efabrica.netteDatabaseSelectionMissingStructure')
+                ->build();
+            return $errors;
+        }
+
+        $checks = $methodName === 'wherePrimary'
+            ? $this->extractPrimaryChecks($table, $node->getArgs(), $connection)
+            : $this->extractChecks($node->getArgs());
+        foreach ($checks as [$column, $value, $requiresNullable]) {
             if ($this->structure->hasTable($table, $connection) && !$this->structure->hasColumn($table, $column, $connection)) {
                 $errors[] = RuleErrorBuilder::message(sprintf("Unknown column '%s.%s'.", $table, $column))
                     ->identifier('efabrica.netteDatabaseSelectionWhereUnknownColumn')
@@ -113,7 +141,38 @@ final class SelectionWhereTypeRule implements Rule
     }
 
     /**
-     * @param list<Arg> $args
+     * @param array<int|string, Arg> $args
+     * @return list<array{string, Expr, bool}>
+     */
+    private function extractPrimaryChecks(string $table, array $args, ?string $connection): array
+    {
+        $primaryKey = $this->structure->getPrimaryKey($table, $connection);
+        $value = $args[0]->value ?? null;
+        if ($primaryKey === null || !$value instanceof Expr) {
+            return [];
+        }
+
+        if (is_string($primaryKey)) {
+            return [[$primaryKey, $value, false]];
+        }
+
+        if (!$value instanceof Array_) {
+            return [];
+        }
+
+        $checks = [];
+        foreach ($value->items as $index => $item) {
+            if (!isset($primaryKey[$index])) {
+                continue;
+            }
+            $checks[] = [$primaryKey[$index], $item->value, false];
+        }
+
+        return $checks;
+    }
+
+    /**
+     * @param array<int|string, Arg> $args
      * @return list<array{string, Expr, bool}>
      */
     private function extractChecks(array $args): array
@@ -122,7 +181,7 @@ final class SelectionWhereTypeRule implements Rule
         if ($condition instanceof Array_) {
             $checks = [];
             foreach ($condition->items as $item) {
-                if ($item === null || !$item->key instanceof String_) {
+                if (!$item->key instanceof String_) {
                     continue;
                 }
                 $column = $this->columnFromCondition($item->key->value);
@@ -194,22 +253,29 @@ final class SelectionWhereTypeRule implements Rule
             return null;
         }
 
-        $root = $expr->var;
+        $key = $this->resolveConnectionReference($expr, $scope);
+        if (isset($this->connectionMap[$key])) {
+            return $this->connectionMap[$key];
+        }
+
+        return $this->structure->hasMultipleStructures() ? null : 'default';
+    }
+
+    private function resolveConnectionReference(Expr $expr, Scope $scope): string
+    {
+        $root = $expr instanceof MethodCall ? $expr->var : $expr;
         while ($root instanceof MethodCall) {
             $root = $root->var;
         }
 
-        if (!$root instanceof PropertyFetch || !$root->name instanceof Identifier) {
-            return 'default';
+        if ($root instanceof PropertyFetch && $root->name instanceof Identifier) {
+            $classReflection = $scope->getClassReflection();
+            if ($classReflection !== null) {
+                return $classReflection->getName() . '::$' . $root->name->toString();
+            }
         }
 
-        $classReflection = $scope->getClassReflection();
-        if ($classReflection === null) {
-            return 'default';
-        }
-
-        $key = $classReflection->getName() . '::$' . $root->name->toString();
-        return $this->connectionMap[$key] ?? 'default';
+        return '<unknown Explorer property>';
     }
 
     private function isCompatible(string $databaseType, Type $valueType): bool

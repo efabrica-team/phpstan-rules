@@ -47,6 +47,39 @@ final class NetteDatabaseStructureProvider
         return is_bool($columnMetadata['nullable'] ?? null) ? $columnMetadata['nullable'] : null;
     }
 
+    /** @return string|list<string>|null */
+    public function getPrimaryKey(string $table, ?string $connection = null): string|array|null
+    {
+        foreach ($this->getStructures($connection) as $structure) {
+            if ($structure instanceof IStructure) {
+                return $structure->getPrimaryKey($table);
+            }
+
+            $primaryColumns = [];
+            foreach ($this->getColumns($structure, $table) as $columnMetadata) {
+                if (($columnMetadata['primary'] ?? false) === true && is_string($columnMetadata['name'] ?? null)) {
+                    $primaryColumns[] = $columnMetadata['name'];
+                }
+            }
+
+            if ($primaryColumns !== []) {
+                return count($primaryColumns) === 1 ? $primaryColumns[0] : $primaryColumns;
+            }
+        }
+
+        return null;
+    }
+
+    public function hasStructure(string $connection): bool
+    {
+        return isset($this->structures[$connection]);
+    }
+
+    public function hasMultipleStructures(): bool
+    {
+        return count($this->structures) > 1;
+    }
+
     public function hasTable(string $table, ?string $connection = null): bool
     {
         foreach ($this->getStructures($connection) as $structure) {

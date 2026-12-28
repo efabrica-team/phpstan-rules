@@ -579,8 +579,12 @@ the map selects `application1` for `$this->application1Explorer`.
 PHPStan cannot infer this routing from the DI container. The connection map is
 static routing metadata connecting a PHP property to an entry in
 `netteDatabaseStructures`. If an application has only one structure, the map can
-be omitted. With multiple structures, unmapped properties use `default` and the
-map only contains exceptions.
+be omitted and that structure is used automatically. With multiple structures,
+every used Explorer property must be mapped. An unmapped property reports
+`efabrica.netteDatabaseSelectionMissingConnectionMapping`, so a missing mapping
+cannot silently analyze a selection against the wrong database. A mapping to a
+non-existent structure reports
+`efabrica.netteDatabaseSelectionMissingStructure`.
 
 #### Dynamic database configuration
 

@@ -11,6 +11,7 @@ final class SelectionWhere
 {
     private Explorer $defaultExplorer;
     private Explorer $reportingExplorer;
+    private Explorer $unmappedExplorer;
 
     public function check(Explorer $explorer): void
     {
@@ -49,10 +50,15 @@ final class SelectionWhere
         $this->reportingExplorer = $explorer;
         $this->reportingExplorer->table('users')->where('id = ?', 1);
 
+        $this->defaultExplorer->table('users')->wherePrimary($id)->limit(1)->fetch();
+
         $ids = [1, 2, 3];
         $this->defaultExplorer->table('users')->where('id', $ids);
 
         $mixedIds = [1, '2'];
         $this->defaultExplorer->table('users')->where('id', $mixedIds);
+
+        $this->unmappedExplorer = $explorer;
+        $this->unmappedExplorer->table('users')->where('id', 1);
     }
 }
