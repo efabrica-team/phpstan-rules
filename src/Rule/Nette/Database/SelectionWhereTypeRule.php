@@ -93,6 +93,20 @@ final class SelectionWhereTypeRule implements Rule
                 ->build();
             return $errors;
         }
+        if (!$this->structure->hasTable($table, $connection)) {
+            $errors[] = RuleErrorBuilder::message(sprintf(
+                "Unknown table '%s' for Explorer property '%s'.",
+                $table,
+                $connectionReference,
+            ))
+                ->tip(sprintf(
+                    "Check netteDatabaseSelectionConnectionMap for Explorer property '%s'.",
+                    $connectionReference,
+                ))
+                ->identifier('efabrica.netteDatabaseSelectionWhereUnknownTable')
+                ->build();
+            return $errors;
+        }
 
         $checks = $methodName === 'wherePrimary'
             ? $this->extractPrimaryChecks($table, $node->getArgs(), $connection)
