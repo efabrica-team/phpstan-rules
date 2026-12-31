@@ -2,6 +2,12 @@
 
 ## [Unreleased][unreleased]
 
+### Added
+- Nette database selection where rule 
+
+### Removed
+- Drop support for PHP < 8.3
+
 ## [0.9.0] - 2026-10-07
 ### Added
 - Performance rule for Nette\Database\Table\Selection::fetch

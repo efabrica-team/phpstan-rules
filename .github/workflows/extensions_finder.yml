@@ -12,7 +12,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        php: [ '7.4', '8.0', '8.1', '8.2', '8.3', '8.4' ]
+        php: [ '8.3', '8.4', '8.5', '8.6' ]
 
     name: PHP extensions finder - PHP ${{ matrix.php }}
 
@@ -33,9 +33,4 @@ jobs:
         run: composer require efabrica/php-extensions-finder --dev
 
       - name: PHP extensions finder
-        if: matrix.php <= '8.1'
-        run: vendor/bin/php-extensions-finder check src tests
-
-      - name: PHP extensions finder
-        if: matrix.php >= '8.2'
         run: vendor/bin/php-extensions-finder check src tests --ignore=ext-random
