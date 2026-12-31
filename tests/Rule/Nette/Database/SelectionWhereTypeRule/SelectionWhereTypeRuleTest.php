@@ -43,25 +43,25 @@ final class SelectionWhereTypeRuleTest extends RuleTestCase
     public function testWhereValueTypes(): void
     {
         $this->analyse([__DIR__ . '/Fixtures/SelectionWhere.php'], [
-            ["Column 'users.id' expects int, string given.", 29],
-            ["Column 'users.name' expects string, int given.", 30],
-            ["Column 'users.active' expects bool, string given.", 31],
-            ["Column 'users.score' expects float, string given.", 32],
-            ["Column 'users.amount' expects decimal, true given.", 33],
-            ["Column 'users.created' expects datetime, int given.", 34],
-            ["Column 'users.payload' expects bin, int given.", 35],
-            ["Column 'users.required_text' is not nullable, but NULL is used in the condition.", 41],
-            ["Column 'users.required_text' is not nullable, but NULL is used in the condition.", 42],
-            ["Column 'users.required_at' is not nullable, but NULL is used in the condition.", 43],
-            ["Column 'users.required_at' is not nullable, but NULL is used in the condition.", 44],
-            ["Unknown column 'users.unknown'.", 48],
-            ["Column 'users.id' expects string, int given.", 51],
-            ["Column 'users.id' expects int, string given.", 53],
-            ["Column 'users.id' expects int[], array<int, int|string> given.", 59],
-            ["Unknown column 'users.unknown'.", 63],
+            ["Column 'users.id' expects int, string given.", 31],
+            ["Column 'users.name' expects string, int given.", 32],
+            ["Column 'users.active' expects bool, string given.", 33],
+            ["Column 'users.score' expects float, string given.", 34],
+            ["Column 'users.amount' expects decimal, true given.", 35],
+            ["Column 'users.created' expects datetime, int given.", 36],
+            ["Column 'users.payload' expects bin, int given.", 37],
+            ["Column 'users.required_text' is not nullable, but NULL is used in the condition.", 43],
+            ["Column 'users.required_text' is not nullable, but NULL is used in the condition.", 44],
+            ["Column 'users.required_at' is not nullable, but NULL is used in the condition.", 45],
+            ["Column 'users.required_at' is not nullable, but NULL is used in the condition.", 46],
+            ["Unknown column 'users.unknown'.", 50],
+            ["Column 'users.id' expects string, int given.", 53],
+            ["Column 'users.id' expects int, string given.", 55],
+            ["Column 'users.id' expects int[], array<int, int|string> given.", 61],
+            ["Unknown column 'users.unknown'.", 65],
             [
                 "Unknown table 'accounts' for Explorer property 'Efabrica\\PHPStanRules\\Tests\\Rule\\Nette\\Database\\SelectionWhereTypeRule\\Fixtures\\SelectionWhere::\$defaultExplorer'.",
-                64,
+                66,
                 "Check netteDatabaseSelectionConnectionMap for Explorer property 'Efabrica\\PHPStanRules\\Tests\\Rule\\Nette\\Database\\SelectionWhereTypeRule\\Fixtures\\SelectionWhere::\$defaultExplorer'.",
             ],
         ]);
@@ -78,36 +78,5 @@ final class SelectionWhereTypeRuleTest extends RuleTestCase
         $this->analyse([__DIR__ . '/Fixtures/MixedSelection.php'], [
             ["Column 'users.id' expects int, mixed given.", 16],
         ]);
-    }
-}
-
-final class TestStructure
-{
-    public static function columns(): array
-    {
-        return [
-            ['name' => 'id', 'nativetype' => 'INT', 'primary' => true],
-            ['name' => 'name', 'nativetype' => 'VARCHAR'],
-            ['name' => 'active', 'nativetype' => 'BOOL'],
-            ['name' => 'score', 'nativetype' => 'FLOAT'],
-            ['name' => 'amount', 'nativetype' => 'DECIMAL'],
-            ['name' => 'created', 'nativetype' => 'DATETIME'],
-            ['name' => 'payload', 'nativetype' => 'BLOB'],
-            ['name' => 'birthday', 'nativetype' => 'DATE'],
-            ['name' => 'nullable_text', 'nativetype' => 'VARCHAR', 'nullable' => true],
-            ['name' => 'required_text', 'nativetype' => 'VARCHAR', 'nullable' => false],
-            ['name' => 'start_at', 'nativetype' => 'DATETIME', 'nullable' => true],
-            ['name' => 'required_at', 'nativetype' => 'DATETIME', 'nullable' => false],
-        ];
-    }
-}
-
-final class ReportingStructure
-{
-    public static function columns(): array
-    {
-        return [
-            ['name' => 'id', 'nativetype' => 'VARCHAR', 'primary' => true],
-        ];
     }
 }

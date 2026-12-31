@@ -6,7 +6,7 @@ use PHPStan\Testing\LevelsTestCase;
 use PHPUnit\Framework\Attributes\DataProvider;
 use const PHP_VERSION_ID;
 
-class PresenterInjectedPropertiesExtensionTest extends LevelsTestCase
+final class PresenterInjectedPropertiesExtensionTest extends LevelsTestCase
 {
     public static function dataTopics(): array
     {

@@ -10,7 +10,9 @@ use Nette\Database\Explorer;
 final class SelectionWhere
 {
     private Explorer $defaultExplorer;
+
     private Explorer $reportingExplorer;
+
     private Explorer $unmappedExplorer;
 
     public function check(Explorer $explorer): void
@@ -24,7 +26,7 @@ final class SelectionWhere
         $created = 123;
         $payload = 123;
         $date = '2026-12-27';
-        $dateTime = new DateTimeImmutable;
+        $dateTime = new DateTimeImmutable();
 
         $this->defaultExplorer->table('users')->where('id = ?', $id);
         $this->defaultExplorer->table('users')->where(['name' => $name]);
