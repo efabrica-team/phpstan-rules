@@ -7,7 +7,6 @@ namespace Efabrica\PHPStanRules\Tests\Rule\Nette\Database\SelectionWhereTypeRule
 use Efabrica\PHPStanRules\Resolver\NameResolver;
 use Efabrica\PHPStanRules\Rule\Nette\Database\NetteDatabaseStructureProvider;
 use Efabrica\PHPStanRules\Rule\Nette\Database\SelectionWhereTypeRule;
-use Nette\Database\IStructure;
 use PHPStan\Rules\Rule;
 use PHPStan\Testing\RuleTestCase;
 
@@ -28,8 +27,8 @@ final class SelectionWhereTypeRuleTest extends RuleTestCase
         return new SelectionWhereTypeRule(
             new NameResolver(),
             new NetteDatabaseStructureProvider([
-                'default' => new TestStructure(),
-                'reporting' => new ReportingStructure(),
+                'default' => ['users' => TestStructure::columns()],
+                'reporting' => ['users' => ReportingStructure::columns()],
             ]),
             [
                 'Efabrica\\PHPStanRules\\Tests\\Rule\\Nette\\Database\\SelectionWhereTypeRule\\Fixtures\\SelectionWhere::$defaultExplorer' => 'default',
@@ -82,11 +81,9 @@ final class SelectionWhereTypeRuleTest extends RuleTestCase
     }
 }
 
-class TestStructure implements IStructure
+final class TestStructure
 {
-    public function getTables(): array { return [['name' => 'users']]; }
-
-    public function getColumns(string $table): array
+    public static function columns(): array
     {
         return [
             ['name' => 'id', 'nativetype' => 'INT', 'primary' => true],
@@ -103,22 +100,14 @@ class TestStructure implements IStructure
             ['name' => 'required_at', 'nativetype' => 'DATETIME', 'nullable' => false],
         ];
     }
-
-    public function getPrimaryKey(string $table): string|array|null { return 'id'; }
-    public function getPrimaryAutoincrementKey(string $table): ?string { return 'id'; }
-    public function getPrimaryKeySequence(string $table): ?string { return null; }
-    public function getHasManyReference(string $table): ?array { return []; }
-    public function getBelongsToReference(string $table): ?array { return []; }
-    public function rebuild(): void {}
-    public function isRebuilt(): bool { return false; }
 }
 
-final class ReportingStructure extends TestStructure
+final class ReportingStructure
 {
-    public function getColumns(string $table): array
+    public static function columns(): array
     {
         return [
-            ['name' => 'id', 'nativetype' => 'VARCHAR'],
+            ['name' => 'id', 'nativetype' => 'VARCHAR', 'primary' => true],
         ];
     }
 }

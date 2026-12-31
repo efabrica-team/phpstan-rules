@@ -41,14 +41,31 @@ use function trim;
 /** @implements Rule<MethodCall> */
 final class SelectionWhereTypeRule implements Rule
 {
-    /** @param array<string, string> $connectionMap keyed by FQCN::$property */
+    private NameResolver $nameResolver;
+
+    private NetteDatabaseStructureProvider $structure;
+
+    private array $connectionMap;
+
+    private bool $checkExplicitMixed;
+
+    private bool $checkImplicitMixed;
+
+    /**
+     * @param array<string, string> $connectionMap keyed by FQCN::$property
+     */
     public function __construct(
-        private readonly NameResolver $nameResolver,
-        private readonly NetteDatabaseStructureProvider $structure,
-        private readonly array $connectionMap = [],
-        private readonly bool $checkExplicitMixed = false,
-        private readonly bool $checkImplicitMixed = false,
+        NameResolver $nameResolver,
+        NetteDatabaseStructureProvider $structure,
+        array $connectionMap = [],
+        bool $checkExplicitMixed = false,
+        bool $checkImplicitMixed = false,
     ) {
+        $this->nameResolver = $nameResolver;
+        $this->structure = $structure;
+        $this->connectionMap = $connectionMap;
+        $this->checkExplicitMixed = $checkExplicitMixed;
+        $this->checkImplicitMixed = $checkImplicitMixed;
     }
 
     public function getNodeType(): string

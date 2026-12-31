@@ -16,7 +16,7 @@ use function is_string;
 final class NetteDatabaseStructureProvider
 {
     /** @var array<string, IStructure|array<string, list<array<string, mixed>>>> */
-    private readonly array $structures;
+    private array $structures;
 
     /**
      * @param array<string, IStructure|array<string, list<array<string, mixed>>>> $structures
@@ -47,8 +47,10 @@ final class NetteDatabaseStructureProvider
         return is_bool($columnMetadata['nullable'] ?? null) ? $columnMetadata['nullable'] : null;
     }
 
-    /** @return string|list<string>|null */
-    public function getPrimaryKey(string $table, ?string $connection = null): string|array|null
+    /**
+     * @return string|list<string>|null
+     */
+    public function getPrimaryKey(string $table, ?string $connection = null)
     {
         foreach ($this->getStructures($connection) as $structure) {
             if ($structure instanceof IStructure) {
@@ -89,7 +91,7 @@ final class NetteDatabaseStructureProvider
                         return true;
                     }
                 }
-            } catch (Throwable) {
+            } catch (Throwable $exception) {
                 // Unavailable metadata is not an analysis error.
             }
         }
@@ -112,7 +114,7 @@ final class NetteDatabaseStructureProvider
                         return $columnMetadata;
                     }
                 }
-            } catch (Throwable) {
+            } catch (Throwable $exception) {
                 // Unavailable metadata is not an analysis error.
             }
         }
