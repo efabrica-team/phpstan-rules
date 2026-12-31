@@ -15,6 +15,7 @@ use function is_bool;
 use function is_int;
 use function is_string;
 use function preg_match;
+use function strcasecmp;
 use function trim;
 
 /** Reads and normalizes metadata exposed by Nette Database. */
@@ -51,8 +52,7 @@ final class NetteDatabaseStructureProvider
         // representation used for boolean application values. Nette's MySQL
         // driver exposes this as nativetype=TINYINT and size=1.
         $size = $columnMetadata['size'] ?? null;
-        if (
-            (preg_match('/^tinyint\s*\(\s*1\s*\)$/i', trim($nativeType)) === 1)
+        if ((preg_match('/^tinyint\s*\(\s*1\s*\)$/i', trim($nativeType)) === 1)
             || (strcasecmp(trim($nativeType), 'tinyint') === 0 && is_int($size) && $size === 1)
         ) {
             return 'bool';
