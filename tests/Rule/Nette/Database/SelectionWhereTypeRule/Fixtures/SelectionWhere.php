@@ -15,7 +15,7 @@ final class SelectionWhere
 
     private Explorer $unmappedExplorer;
 
-    public function check(Explorer $explorer): void
+    public function check(Explorer $explorer, ?string $nullableText): void
     {
         $this->defaultExplorer = $explorer;
         $id = '1';
@@ -63,6 +63,7 @@ final class SelectionWhere
         $this->unmappedExplorer = $explorer;
         $this->unmappedExplorer->table('users')->where('id', 1);
         $this->unmappedExplorer->table('users')->where('unknown', 1);
+        $this->defaultExplorer->table('users')->where(['nullable_text' => $nullableText]);
         $this->defaultExplorer->table('accounts')->wherePrimary($id);
     }
 }

@@ -507,12 +507,34 @@ parameters:
                     name: id
                     nativetype: INT
                     nullable: false
+    netteDatabaseAllowBooleanIntegers: false
 ```
 
 The values are structure metadata, not `Explorer` services. In normal projects
 they should be generated dynamically from the application's Nette container;
 the example above only shows the expected shape. Index usage checks are
 intentionally not part of this rule yet.
+
+For MySQL schemas, `TINYINT(1)` is normalized to `bool`. MySQL does not have a
+native boolean storage type, and `TINYINT(1)` is commonly used for application
+boolean values:
+
+```php
+$this->database->table('frontend_users')->insert(['is_active' => true]);
+```
+:+1:
+
+If the application intentionally uses the numeric MySQL representation, enable
+`netteDatabaseAllowBooleanIntegers`:
+
+```neon
+parameters:
+    netteDatabaseAllowBooleanIntegers: true
+```
+
+With this option enabled, only known integer values `0` and `1` are accepted as
+boolean values. An arbitrary `int` variable is still rejected, because its value
+is not statically known to be a valid boolean representation.
 
 Values with type `mixed` are checked only when PHPStan has mixed checks enabled
 (`checkExplicitMixed` or `checkImplicitMixed`). This keeps the rule aligned with
@@ -582,6 +604,64 @@ $this->database->table('users')->where('id', $id);
 $this->database->table('users')->wherePrimary($id);
 ```
 :+1:
+
+### Nette Database - Selection insert/update value types
+
+The rule checks values passed to `Selection::insert()` and
+`Selection::update()` against the same Nette Database structure metadata used
+by the `where()` rule. It reports unknown tables and columns, incompatible
+value types and `NULL` assigned to non-nullable columns.
+
+With `users.id` defined as `INT`, this code is reported:
+
+```php
+$this->database->table('users')->insert(['id' => '1']);
+$this->database->table('users')->update(['id' => '1']);
+```
+:x:
+
+```php
+$this->database->table('users')->insert(['id' => 1]);
+$this->database->table('users')->update(['id' => 1]);
+```
+:+1:
+
+The rule also checks every value in the data array and nullable columns:
+
+```php
+$this->database->table('users')->insert(['name' => 123]);
+$this->database->table('users')->insert(['required_text' => null]);
+```
+:x:
+
+```php
+$this->database->table('users')->insert(['name' => 'Alice']);
+$this->database->table('users')->insert(['nullable_text' => null]);
+```
+:+1:
+
+A nullable union such as `string|null` is also accepted for a nullable column;
+the non-null part is still checked against the database type:
+
+```php
+function save(?string $note): void
+{
+    $this->database->table('users')->insert(['nullable_text' => $note]);
+}
+```
+:+1:
+
+Unknown columns and tables are reported as well:
+
+```php
+$this->database->table('users')->update(['unknown_column' => 1]);
+$this->database->table('accounts')->insert(['id' => 1]);
+```
+:x:
+
+The rule intentionally does not require every table column to be present in an
+`insert()` call, because the database may provide a default value or an
+autoincrement value.
 
 For applications with multiple Explorer services, configure named structures and
 map the Explorer variable/property name used in the source code:

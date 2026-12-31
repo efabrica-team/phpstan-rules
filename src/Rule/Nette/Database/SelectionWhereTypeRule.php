@@ -20,18 +20,21 @@ use PHPStan\Analyser\Scope;
 use PHPStan\Rules\Rule;
 use PHPStan\Rules\RuleErrorBuilder;
 use PHPStan\Type\BooleanType;
+use PHPStan\Type\Constant\ConstantIntegerType;
 use PHPStan\Type\FloatType;
 use PHPStan\Type\IntegerType;
 use PHPStan\Type\MixedType;
 use PHPStan\Type\ObjectType;
 use PHPStan\Type\StringType;
 use PHPStan\Type\Type;
+use PHPStan\Type\TypeCombinator;
 use PHPStan\Type\UnionType;
 use PHPStan\Type\VerbosityLevel;
 use function array_filter;
 use function array_slice;
 use function array_values;
 use function count;
+use function in_array;
 use function is_string;
 use function preg_match;
 use function preg_match_all;
@@ -49,6 +52,8 @@ final class SelectionWhereTypeRule implements Rule
     /** @var array<string, string> */
     private array $connectionMap;
 
+    private bool $allowBooleanIntegers;
+
     private bool $checkExplicitMixed;
 
     private bool $checkImplicitMixed;
@@ -60,12 +65,14 @@ final class SelectionWhereTypeRule implements Rule
         NameResolver $nameResolver,
         NetteDatabaseStructureProvider $structure,
         array $connectionMap = [],
+        bool $allowBooleanIntegers = false,
         bool $checkExplicitMixed = false,
         bool $checkImplicitMixed = false,
     ) {
         $this->nameResolver = $nameResolver;
         $this->structure = $structure;
         $this->connectionMap = $connectionMap;
+        $this->allowBooleanIntegers = $allowBooleanIntegers;
         $this->checkExplicitMixed = $checkExplicitMixed;
         $this->checkImplicitMixed = $checkImplicitMixed;
     }
@@ -155,6 +162,18 @@ final class SelectionWhereTypeRule implements Rule
             $valueType = $scope->getType($value);
             if ($valueType instanceof MixedType && !$this->checkExplicitMixed && !$this->checkImplicitMixed) {
                 continue;
+            }
+            if (TypeCombinator::containsNull($valueType)) {
+                if ($this->structure->getColumnNullable($table, $column, $connection) === false) {
+                    $errors[] = RuleErrorBuilder::message(sprintf(
+                        "Column '%s.%s' is not nullable, but NULL is used in the condition.",
+                        $table,
+                        $column,
+                    ))
+                        ->identifier('efabrica.netteDatabaseSelectionWhereNullOnNonNullable')
+                        ->build();
+                }
+                $valueType = TypeCombinator::removeNull($valueType);
             }
             if ($databaseType === null || $this->isCompatible($databaseType, $valueType)) {
                 continue;
@@ -275,12 +294,15 @@ final class SelectionWhereTypeRule implements Rule
 
     private function resolveTable(Expr $expr): ?string
     {
-        if (!$expr instanceof MethodCall || $this->nameResolver->resolve($expr->name) !== 'table') {
-            return null;
+        while ($expr instanceof MethodCall) {
+            if ($this->nameResolver->resolve($expr->name) === 'table') {
+                $arg = $expr->getArgs()[0] ?? null;
+                return $arg !== null && $arg->value instanceof String_ ? $arg->value->value : null;
+            }
+            $expr = $expr->var;
         }
 
-        $arg = $expr->getArgs()[0] ?? null;
-        return $arg !== null && $arg->value instanceof String_ ? $arg->value->value : null;
+        return null;
     }
 
     private function resolveConnection(Expr $expr, Scope $scope): ?string
@@ -336,11 +358,30 @@ final class SelectionWhereTypeRule implements Rule
             return (new UnionType([new IntegerType(), new FloatType()]))->isSuperTypeOf($valueType)->yes();
         }
         if ($databaseType === 'bool') {
+            if ($this->allowBooleanIntegers && $this->isBooleanIntegerType($valueType)) {
+                return true;
+            }
             return (new BooleanType())->isSuperTypeOf($valueType)->yes();
         }
         if ($databaseType === 'date' || $databaseType === 'datetime' || $databaseType === 'time') {
             return (new ObjectType('DateTimeInterface'))->isSuperTypeOf($valueType)->yes()
                 || (new StringType())->isSuperTypeOf($valueType)->yes();
+        }
+
+        return true;
+    }
+
+    private function isBooleanIntegerType(Type $valueType): bool
+    {
+        $finiteTypes = $valueType->getFiniteTypes();
+        if ($finiteTypes === []) {
+            return false;
+        }
+
+        foreach ($finiteTypes as $finiteType) {
+            if (!$finiteType instanceof ConstantIntegerType || !in_array($finiteType->getValue(), [0, 1], true)) {
+                return false;
+            }
         }
 
         return true;

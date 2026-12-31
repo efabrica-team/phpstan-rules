@@ -47,6 +47,16 @@ services:
         factory: Efabrica\PHPStanRules\Rule\Nette\Database\SelectionWhereTypeRule
         arguments:
             connectionMap: %netteDatabaseSelectionConnectionMap%
+            allowBooleanIntegers: %netteDatabaseAllowBooleanIntegers%
+            checkExplicitMixed: %checkExplicitMixed%
+            checkImplicitMixed: %checkImplicitMixed%
+        tags:
+            - phpstan.rules.rule
+    -
+        factory: Efabrica\PHPStanRules\Rule\Nette\Database\SelectionInsertUpdateTypeRule
+        arguments:
+            connectionMap: %netteDatabaseSelectionConnectionMap%
+            allowBooleanIntegers: %netteDatabaseAllowBooleanIntegers%
             checkExplicitMixed: %checkExplicitMixed%
             checkImplicitMixed: %checkImplicitMixed%
         tags:

@@ -12,6 +12,8 @@ use PHPStan\Testing\RuleTestCase;
 
 final class SelectionWhereTypeRuleTest extends RuleTestCase
 {
+    private bool $allowBooleanIntegers = false;
+
     private bool $checkExplicitMixed = false;
 
     public static function getAdditionalConfigFiles(): array
@@ -35,6 +37,7 @@ final class SelectionWhereTypeRuleTest extends RuleTestCase
                 'Efabrica\\PHPStanRules\\Tests\\Rule\\Nette\\Database\\SelectionWhereTypeRule\\Fixtures\\SelectionWhere::$reportingExplorer' => 'reporting',
                 'Efabrica\\PHPStanRules\\Tests\\Rule\\Nette\\Database\\SelectionWhereTypeRule\\Fixtures\\MixedSelection::$explorer' => 'default',
             ],
+            $this->allowBooleanIntegers,
             $this->checkExplicitMixed,
             false,
         );
@@ -61,7 +64,7 @@ final class SelectionWhereTypeRuleTest extends RuleTestCase
             ["Unknown column 'users.unknown'.", 65],
             [
                 "Unknown table 'accounts' for Explorer property 'Efabrica\\PHPStanRules\\Tests\\Rule\\Nette\\Database\\SelectionWhereTypeRule\\Fixtures\\SelectionWhere::\$defaultExplorer'.",
-                66,
+                67,
                 "Check netteDatabaseSelectionConnectionMap for Explorer property 'Efabrica\\PHPStanRules\\Tests\\Rule\\Nette\\Database\\SelectionWhereTypeRule\\Fixtures\\SelectionWhere::\$defaultExplorer'.",
             ],
         ]);
@@ -78,5 +81,19 @@ final class SelectionWhereTypeRuleTest extends RuleTestCase
         $this->analyse([__DIR__ . '/Fixtures/MixedSelection.php'], [
             ["Column 'users.id' expects int, mixed given.", 16],
         ]);
+    }
+
+    public function testBooleanIntegersAreRejectedByDefault(): void
+    {
+        $this->analyse([__DIR__ . '/Fixtures/BooleanIntegerWhere.php'], [
+            ["Column 'users.is_active' expects bool, int given.", 16],
+            ["Column 'users.is_active' expects bool, int given.", 17],
+        ]);
+    }
+
+    public function testBooleanIntegersCanBeEnabled(): void
+    {
+        $this->allowBooleanIntegers = true;
+        $this->analyse([__DIR__ . '/Fixtures/BooleanIntegerWhere.php'], []);
     }
 }

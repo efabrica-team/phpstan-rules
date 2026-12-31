@@ -3,7 +3,8 @@
 ## [Unreleased][unreleased]
 
 ### Added
-- Nette database selection where rule 
+- Nette database selection where rule
+- Nette database insert/update rule
 
 ### Removed
 - Drop support for PHP < 8.3
