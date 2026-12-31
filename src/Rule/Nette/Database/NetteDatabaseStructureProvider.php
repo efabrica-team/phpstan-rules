@@ -7,6 +7,8 @@ namespace Efabrica\PHPStanRules\Rule\Nette\Database;
 use Nette\Database\Helpers;
 use Nette\Database\IStructure;
 use Throwable;
+use function array_keys;
+use function array_map;
 use function array_values;
 use function count;
 use function is_bool;
