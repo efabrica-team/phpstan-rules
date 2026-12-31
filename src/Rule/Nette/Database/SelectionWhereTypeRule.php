@@ -46,6 +46,7 @@ final class SelectionWhereTypeRule implements Rule
 
     private NetteDatabaseStructureProvider $structure;
 
+    /** @var array<string, string> */
     private array $connectionMap;
 
     private bool $checkExplicitMixed;
@@ -76,9 +77,6 @@ final class SelectionWhereTypeRule implements Rule
 
     public function processNode(Node $node, Scope $scope): array
     {
-        if (!$node instanceof MethodCall) {
-            return [];
-        }
         $methodName = $this->nameResolver->resolve($node->name);
         if ($methodName !== 'where' && $methodName !== 'wherePrimary') {
             return [];

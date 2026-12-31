@@ -136,7 +136,10 @@ final class NetteDatabaseStructureProvider
         return count($this->structures) === 1 ? array_values($this->structures) : [];
     }
 
-    /** @param IStructure|array<string, list<array<string, mixed>>> $structure */
+    /**
+     * @param IStructure|array<string, list<array<string, mixed>>> $structure
+     * @return list<array<string, mixed>>
+     */
     private function getTables($structure): array
     {
         if ($structure instanceof IStructure) {
@@ -146,7 +149,10 @@ final class NetteDatabaseStructureProvider
         return array_map(static fn (string $name): array => ['name' => $name], array_keys($structure));
     }
 
-    /** @param IStructure|array<string, list<array<string, mixed>>> $structure */
+    /**
+     * @param IStructure|array<string, list<array<string, mixed>>> $structure
+     * @return list<array<string, mixed>>
+     */
     private function getColumns($structure, string $table): array
     {
         return $structure instanceof IStructure ? $structure->getColumns($table) : ($structure[$table] ?? []);

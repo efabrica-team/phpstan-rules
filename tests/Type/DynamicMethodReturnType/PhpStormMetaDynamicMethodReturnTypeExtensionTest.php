@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Efabrica\PHPStanRules\Tests\Type\DynamicMethodReturnType;
 
 use PHPStan\Testing\TypeInferenceTestCase;
+use PHPUnit\Framework\Attributes\DataProvider;
 
 final class PhpStormMetaDynamicMethodReturnTypeExtensionTest extends TypeInferenceTestCase
 {
@@ -17,9 +18,7 @@ final class PhpStormMetaDynamicMethodReturnTypeExtensionTest extends TypeInferen
         ];
     }
 
-    /**
-     * @dataProvider dataProvider
-     */
+    #[DataProvider('dataProvider')]
     public function testFileAsserts(
         string $assertType,
         string $file,
@@ -28,8 +27,8 @@ final class PhpStormMetaDynamicMethodReturnTypeExtensionTest extends TypeInferen
         $this->assertFileAsserts($assertType, $file, ...$args);
     }
 
-    public function dataProvider(): iterable
+    public static function dataProvider(): iterable
     {
-        yield from $this->gatherAssertTypes(__DIR__ . '/Fixtures/PhpStormMetaDynamicMethodReturnType.php');
+        yield from self::gatherAssertTypes(__DIR__ . '/Fixtures/PhpStormMetaDynamicMethodReturnType.php');
     }
 }

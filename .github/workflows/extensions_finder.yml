@@ -33,4 +33,4 @@ jobs:
         run: composer require efabrica/php-extensions-finder --dev
 
       - name: PHP extensions finder
-        run: vendor/bin/php-extensions-finder check src tests --ignore=ext-random
+        run: vendor/bin/php-extensions-finder check src tests
