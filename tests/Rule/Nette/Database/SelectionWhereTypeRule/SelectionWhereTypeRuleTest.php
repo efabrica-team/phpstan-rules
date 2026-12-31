@@ -61,7 +61,7 @@ final class SelectionWhereTypeRuleTest extends RuleTestCase
             ["Unknown column 'users.unknown'.", 65],
             [
                 "Unknown table 'accounts' for Explorer property 'Efabrica\\PHPStanRules\\Tests\\Rule\\Nette\\Database\\SelectionWhereTypeRule\\Fixtures\\SelectionWhere::\$defaultExplorer'.",
-                66,
+                67,
                 "Check netteDatabaseSelectionConnectionMap for Explorer property 'Efabrica\\PHPStanRules\\Tests\\Rule\\Nette\\Database\\SelectionWhereTypeRule\\Fixtures\\SelectionWhere::\$defaultExplorer'.",
             ],
         ]);

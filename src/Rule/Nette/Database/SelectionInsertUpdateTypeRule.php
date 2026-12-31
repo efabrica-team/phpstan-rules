@@ -24,6 +24,7 @@ use PHPStan\Type\IntegerType;
 use PHPStan\Type\MixedType;
 use PHPStan\Type\ObjectType;
 use PHPStan\Type\StringType;
+use PHPStan\Type\TypeCombinator;
 use PHPStan\Type\Type;
 use PHPStan\Type\UnionType;
 use PHPStan\Type\VerbosityLevel;
@@ -136,6 +137,19 @@ final class SelectionInsertUpdateTypeRule implements Rule
             $valueType = $scope->getType($value);
             if ($valueType instanceof MixedType && !$this->checkExplicitMixed && !$this->checkImplicitMixed) {
                 continue;
+            }
+
+            if (TypeCombinator::containsNull($valueType)) {
+                if ($this->structure->getColumnNullable($table, $column, $connection) === false) {
+                    $errors[] = RuleErrorBuilder::message(sprintf(
+                        "Column '%s.%s' is not nullable, but NULL is assigned.",
+                        $table,
+                        $column,
+                    ))
+                        ->identifier('efabrica.netteDatabaseSelectionWriteNullOnNonNullable')
+                        ->build();
+                }
+                $valueType = TypeCombinator::removeNull($valueType);
             }
 
             $databaseType = $this->structure->getColumnType($table, $column, $connection);

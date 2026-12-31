@@ -618,6 +618,17 @@ $this->database->table('users')->insert(['nullable_text' => null]);
 ```
 :+1:
 
+A nullable union such as `string|null` is also accepted for a nullable column;
+the non-null part is still checked against the database type:
+
+```php
+function save(?string $note): void
+{
+    $this->database->table('users')->insert(['nullable_text' => $note]);
+}
+```
+:+1:
+
 Unknown columns and tables are reported as well:
 
 ```php

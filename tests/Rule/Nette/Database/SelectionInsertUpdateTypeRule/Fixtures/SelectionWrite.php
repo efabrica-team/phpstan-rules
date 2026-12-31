@@ -10,7 +10,7 @@ final class SelectionWrite
 {
     private Explorer $explorer;
 
-    public function check(Explorer $explorer, $id): void
+    public function check(Explorer $explorer, $id, ?string $note): void
     {
         $this->explorer = $explorer;
 
@@ -21,6 +21,7 @@ final class SelectionWrite
 
         $this->explorer->table('users')->insert(['id' => 1, 'name' => 'Alice']);
         $this->explorer->table('users')->insert(['nullable_text' => null]);
+        $this->explorer->table('users')->insert(['nullable_text' => $note]);
         $this->explorer->table('users')->update(['id' => $id]);
         $this->explorer->table('users')->update(['id' => 1]);
         $this->explorer->table('users')->where('id', 1)->update(['name' => 123]);

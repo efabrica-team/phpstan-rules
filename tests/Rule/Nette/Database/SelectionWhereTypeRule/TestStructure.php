@@ -18,6 +18,7 @@ final class TestStructure
             ['name' => 'payload', 'nativetype' => 'BLOB'],
             ['name' => 'birthday', 'nativetype' => 'DATE'],
             ['name' => 'nullable_text', 'nativetype' => 'VARCHAR', 'nullable' => true],
+            ['name' => 'note', 'nativetype' => 'TEXT', 'nullable' => true],
             ['name' => 'required_text', 'nativetype' => 'VARCHAR', 'nullable' => false],
             ['name' => 'start_at', 'nativetype' => 'DATETIME', 'nullable' => true],
             ['name' => 'required_at', 'nativetype' => 'DATETIME', 'nullable' => false],

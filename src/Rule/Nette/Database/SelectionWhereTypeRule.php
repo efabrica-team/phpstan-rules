@@ -26,6 +26,7 @@ use PHPStan\Type\MixedType;
 use PHPStan\Type\ObjectType;
 use PHPStan\Type\StringType;
 use PHPStan\Type\Type;
+use PHPStan\Type\TypeCombinator;
 use PHPStan\Type\UnionType;
 use PHPStan\Type\VerbosityLevel;
 use function array_filter;
@@ -155,6 +156,18 @@ final class SelectionWhereTypeRule implements Rule
             $valueType = $scope->getType($value);
             if ($valueType instanceof MixedType && !$this->checkExplicitMixed && !$this->checkImplicitMixed) {
                 continue;
+            }
+            if (TypeCombinator::containsNull($valueType)) {
+                if ($this->structure->getColumnNullable($table, $column, $connection) === false) {
+                    $errors[] = RuleErrorBuilder::message(sprintf(
+                        "Column '%s.%s' is not nullable, but NULL is used in the condition.",
+                        $table,
+                        $column,
+                    ))
+                        ->identifier('efabrica.netteDatabaseSelectionWhereNullOnNonNullable')
+                        ->build();
+                }
+                $valueType = TypeCombinator::removeNull($valueType);
             }
             if ($databaseType === null || $this->isCompatible($databaseType, $valueType)) {
                 continue;

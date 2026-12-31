@@ -43,10 +43,10 @@ final class SelectionInsertUpdateTypeRuleTest extends RuleTestCase
             ["Column 'users.name' expects string, int given.", 18],
             ["Column 'users.required_text' is not nullable, but NULL is assigned.", 19],
             ["Unknown column 'users.unknown'.", 20],
-            ["Column 'users.name' expects string, int given.", 26],
+            ["Column 'users.name' expects string, int given.", 27],
             [
                 "Unknown table 'accounts' for Explorer property 'Efabrica\\PHPStanRules\\Tests\\Rule\\Nette\\Database\\SelectionInsertUpdateTypeRule\\Fixtures\\SelectionWrite::\$explorer'.",
-                28,
+                29,
                 "Check netteDatabaseSelectionConnectionMap for Explorer property 'Efabrica\\PHPStanRules\\Tests\\Rule\\Nette\\Database\\SelectionInsertUpdateTypeRule\\Fixtures\\SelectionWrite::\$explorer'.",
             ],
         ]);
