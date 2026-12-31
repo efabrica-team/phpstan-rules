@@ -583,6 +583,53 @@ $this->database->table('users')->wherePrimary($id);
 ```
 :+1:
 
+### Nette Database - Selection insert/update value types
+
+The rule checks values passed to `Selection::insert()` and
+`Selection::update()` against the same Nette Database structure metadata used
+by the `where()` rule. It reports unknown tables and columns, incompatible
+value types and `NULL` assigned to non-nullable columns.
+
+With `users.id` defined as `INT`, this code is reported:
+
+```php
+$this->database->table('users')->insert(['id' => '1']);
+$this->database->table('users')->update(['id' => '1']);
+```
+:x:
+
+```php
+$this->database->table('users')->insert(['id' => 1]);
+$this->database->table('users')->update(['id' => 1]);
+```
+:+1:
+
+The rule also checks every value in the data array and nullable columns:
+
+```php
+$this->database->table('users')->insert(['name' => 123]);
+$this->database->table('users')->insert(['required_text' => null]);
+```
+:x:
+
+```php
+$this->database->table('users')->insert(['name' => 'Alice']);
+$this->database->table('users')->insert(['nullable_text' => null]);
+```
+:+1:
+
+Unknown columns and tables are reported as well:
+
+```php
+$this->database->table('users')->update(['unknown_column' => 1]);
+$this->database->table('accounts')->insert(['id' => 1]);
+```
+:x:
+
+The rule intentionally does not require every table column to be present in an
+`insert()` call, because the database may provide a default value or an
+autoincrement value.
+
 For applications with multiple Explorer services, configure named structures and
 map the Explorer variable/property name used in the source code:
 

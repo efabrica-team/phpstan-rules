@@ -51,6 +51,14 @@ services:
             checkImplicitMixed: %checkImplicitMixed%
         tags:
             - phpstan.rules.rule
+    -
+        factory: Efabrica\PHPStanRules\Rule\Nette\Database\SelectionInsertUpdateTypeRule
+        arguments:
+            connectionMap: %netteDatabaseSelectionConnectionMap%
+            checkExplicitMixed: %checkExplicitMixed%
+            checkImplicitMixed: %checkImplicitMixed%
+        tags:
+            - phpstan.rules.rule
 
     -
         factory: Efabrica\PHPStanRules\Rule\Tomaj\NetteApi\InputParamNameRule

@@ -275,12 +275,15 @@ final class SelectionWhereTypeRule implements Rule
 
     private function resolveTable(Expr $expr): ?string
     {
-        if (!$expr instanceof MethodCall || $this->nameResolver->resolve($expr->name) !== 'table') {
-            return null;
+        while ($expr instanceof MethodCall) {
+            if ($this->nameResolver->resolve($expr->name) === 'table') {
+                $arg = $expr->getArgs()[0] ?? null;
+                return $arg !== null && $arg->value instanceof String_ ? $arg->value->value : null;
+            }
+            $expr = $expr->var;
         }
 
-        $arg = $expr->getArgs()[0] ?? null;
-        return $arg !== null && $arg->value instanceof String_ ? $arg->value->value : null;
+        return null;
     }
 
     private function resolveConnection(Expr $expr, Scope $scope): ?string
