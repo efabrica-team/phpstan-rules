@@ -519,6 +519,70 @@ Values with type `mixed` are checked only when PHPStan has mixed checks enabled
 the selected PHPStan level; for example, the default level 8 configuration does
 not report the mixed value, while level 9 enables `checkExplicitMixed`.
 
+For example, with `users.id` defined as `INT`, this code is reported:
+
+```php
+$this->database->table('users')->where('id = ?', '1');
+```
+:x:
+
+The scalar value must have the column type:
+
+```php
+$this->database->table('users')->where('id = ?', 1);
+```
+:+1:
+
+An array is supported by Nette Database as an `IN` condition, but every item
+must have the column type:
+
+```php
+$this->database->table('users')->where('id', [1, '2']);
+```
+:x:
+
+```php
+$this->database->table('users')->where('id', [1, 2, 3]);
+```
+:+1:
+
+Nullable columns accept `NULL`, while non-nullable columns do not:
+
+```php
+$this->database->table('users')->where(['required_text' => null]);
+```
+:x:
+
+```php
+$this->database->table('users')->where(['nullable_text' => null]);
+$this->database->table('users')->where(['nullable_text !=' => null]);
+```
+:+1:
+
+Raw conditions containing `IS NULL` are checked as well. This is valid when
+`start_at` is nullable:
+
+```php
+$this->database->table('users')
+    ->where('start_at > now() OR start_at IS NULL');
+```
+:+1:
+
+The rule also reports unknown columns and tables, including the Explorer
+property used for the query:
+
+```php
+$this->database->table('users')->where('unknown_column', 1);
+$this->database->table('accounts')->wherePrimary($id);
+```
+:x:
+
+```php
+$this->database->table('users')->where('id', $id);
+$this->database->table('users')->wherePrimary($id);
+```
+:+1:
+
 For applications with multiple Explorer services, configure named structures and
 map the Explorer variable/property name used in the source code:
 
