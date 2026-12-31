@@ -47,6 +47,7 @@ services:
         factory: Efabrica\PHPStanRules\Rule\Nette\Database\SelectionWhereTypeRule
         arguments:
             connectionMap: %netteDatabaseSelectionConnectionMap%
+            allowBooleanIntegers: %netteDatabaseAllowBooleanIntegers%
             checkExplicitMixed: %checkExplicitMixed%
             checkImplicitMixed: %checkImplicitMixed%
         tags:
@@ -55,6 +56,7 @@ services:
         factory: Efabrica\PHPStanRules\Rule\Nette\Database\SelectionInsertUpdateTypeRule
         arguments:
             connectionMap: %netteDatabaseSelectionConnectionMap%
+            allowBooleanIntegers: %netteDatabaseAllowBooleanIntegers%
             checkExplicitMixed: %checkExplicitMixed%
             checkImplicitMixed: %checkImplicitMixed%
         tags:

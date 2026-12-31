@@ -13,6 +13,8 @@ use function array_values;
 use function count;
 use function is_bool;
 use function is_string;
+use function preg_match;
+use function trim;
 
 /** Reads and normalizes metadata exposed by Nette Database. */
 final class NetteDatabaseStructureProvider
@@ -40,7 +42,17 @@ final class NetteDatabaseStructureProvider
         }
 
         $nativeType = $columnMetadata['nativetype'] ?? null;
-        return is_string($nativeType) ? Helpers::detectType($nativeType) : null;
+        if (!is_string($nativeType)) {
+            return null;
+        }
+
+        // MySQL has no boolean storage type. TINYINT(1) is the conventional
+        // representation used for boolean application values.
+        if (preg_match('/^tinyint\s*\(\s*1\s*\)$/i', trim($nativeType)) === 1) {
+            return 'bool';
+        }
+
+        return Helpers::detectType($nativeType);
     }
 
     public function getColumnNullable(string $table, string $column, ?string $connection = null): ?bool

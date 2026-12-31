@@ -20,6 +20,7 @@ final class SelectionWrite
         $this->explorer->table('users')->insert(['unknown' => 1]);
 
         $this->explorer->table('users')->insert(['id' => 1, 'name' => 'Alice']);
+        $this->explorer->table('users')->insert(['is_active' => true]);
         $this->explorer->table('users')->insert(['nullable_text' => null]);
         $this->explorer->table('users')->insert(['nullable_text' => $note]);
         $this->explorer->table('users')->update(['id' => $id]);
@@ -27,5 +28,7 @@ final class SelectionWrite
         $this->explorer->table('users')->where('id', 1)->update(['name' => 123]);
 
         $this->explorer->table('accounts')->insert(['id' => 1]);
+        $this->explorer->table('users')->insert(['is_active' => 1]);
+        $this->explorer->table('users')->update(['is_active' => '1']);
     }
 }

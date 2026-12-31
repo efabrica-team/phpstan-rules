@@ -14,6 +14,8 @@ use PHPStan\Testing\RuleTestCase;
 
 final class SelectionInsertUpdateTypeRuleTest extends RuleTestCase
 {
+    private bool $allowBooleanIntegers = false;
+
     public static function getAdditionalConfigFiles(): array
     {
         return [
@@ -33,6 +35,7 @@ final class SelectionInsertUpdateTypeRuleTest extends RuleTestCase
             [
                 'Efabrica\\PHPStanRules\\Tests\\Rule\\Nette\\Database\\SelectionInsertUpdateTypeRule\\Fixtures\\SelectionWrite::$explorer' => 'default',
             ],
+            $this->allowBooleanIntegers,
         );
     }
 
@@ -43,12 +46,28 @@ final class SelectionInsertUpdateTypeRuleTest extends RuleTestCase
             ["Column 'users.name' expects string, int given.", 18],
             ["Column 'users.required_text' is not nullable, but NULL is assigned.", 19],
             ["Unknown column 'users.unknown'.", 20],
-            ["Column 'users.name' expects string, int given.", 27],
+            ["Column 'users.name' expects string, int given.", 28],
             [
                 "Unknown table 'accounts' for Explorer property 'Efabrica\\PHPStanRules\\Tests\\Rule\\Nette\\Database\\SelectionInsertUpdateTypeRule\\Fixtures\\SelectionWrite::\$explorer'.",
-                29,
+                30,
                 "Check netteDatabaseSelectionConnectionMap for Explorer property 'Efabrica\\PHPStanRules\\Tests\\Rule\\Nette\\Database\\SelectionInsertUpdateTypeRule\\Fixtures\\SelectionWrite::\$explorer'.",
             ],
+            ["Column 'users.is_active' expects bool, int given.", 31],
+            ["Column 'users.is_active' expects bool, string given.", 32],
         ]);
+    }
+
+    public function testBooleanIntegersAreRejectedByDefault(): void
+    {
+        $this->analyse([__DIR__ . '/Fixtures/BooleanIntegerWrite.php'], [
+            ["Column 'users.is_active' expects bool, int given.", 16],
+            ["Column 'users.is_active' expects bool, int given.", 17],
+        ]);
+    }
+
+    public function testBooleanIntegersCanBeEnabled(): void
+    {
+        $this->allowBooleanIntegers = true;
+        $this->analyse([__DIR__ . '/Fixtures/BooleanIntegerWrite.php'], []);
     }
 }

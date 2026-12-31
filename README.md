@@ -507,12 +507,34 @@ parameters:
                     name: id
                     nativetype: INT
                     nullable: false
+    netteDatabaseAllowBooleanIntegers: false
 ```
 
 The values are structure metadata, not `Explorer` services. In normal projects
 they should be generated dynamically from the application's Nette container;
 the example above only shows the expected shape. Index usage checks are
 intentionally not part of this rule yet.
+
+For MySQL schemas, `TINYINT(1)` is normalized to `bool`. MySQL does not have a
+native boolean storage type, and `TINYINT(1)` is commonly used for application
+boolean values:
+
+```php
+$this->database->table('frontend_users')->insert(['is_active' => true]);
+```
+:+1:
+
+If the application intentionally uses the numeric MySQL representation, enable
+`netteDatabaseAllowBooleanIntegers`:
+
+```neon
+parameters:
+    netteDatabaseAllowBooleanIntegers: true
+```
+
+With this option enabled, only known integer values `0` and `1` are accepted as
+boolean values. An arbitrary `int` variable is still rejected, because its value
+is not statically known to be a valid boolean representation.
 
 Values with type `mixed` are checked only when PHPStan has mixed checks enabled
 (`checkExplicitMixed` or `checkImplicitMixed`). This keeps the rule aligned with

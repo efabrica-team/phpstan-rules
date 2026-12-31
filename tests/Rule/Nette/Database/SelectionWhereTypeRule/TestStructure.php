@@ -12,6 +12,7 @@ final class TestStructure
             ['name' => 'id', 'nativetype' => 'INT', 'primary' => true],
             ['name' => 'name', 'nativetype' => 'VARCHAR'],
             ['name' => 'active', 'nativetype' => 'BOOL'],
+            ['name' => 'is_active', 'nativetype' => 'TINYINT(1)'],
             ['name' => 'score', 'nativetype' => 'FLOAT'],
             ['name' => 'amount', 'nativetype' => 'DECIMAL'],
             ['name' => 'created', 'nativetype' => 'DATETIME'],
