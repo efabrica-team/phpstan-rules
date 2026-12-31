@@ -3,9 +3,10 @@
 namespace Efabrica\PHPStanRules\Tests\Rule\Nette;
 
 use PHPStan\Testing\LevelsTestCase;
+use PHPUnit\Framework\Attributes\DataProvider;
 use const PHP_VERSION_ID;
 
-class PresenterInjectedPropertiesExtensionTest extends LevelsTestCase
+final class PresenterInjectedPropertiesExtensionTest extends LevelsTestCase
 {
     public static function dataTopics(): array
     {
@@ -18,6 +19,12 @@ class PresenterInjectedPropertiesExtensionTest extends LevelsTestCase
         }
 
         return $topics;
+    }
+
+    #[DataProvider('dataTopics')]
+    public function testLevels(string $topic): void
+    {
+        parent::testLevels($topic);
     }
 
     public function getDataPath(): string

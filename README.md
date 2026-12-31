@@ -491,3 +491,124 @@ class InjectPresenter
     public OtherInjectedClass $otherService;
     ...
 ```
+
+### Nette Database - Selection where value types
+
+The rule checks values passed to `Nette\Database\Table\Selection::where()` against
+the column types returned by Nette Database's structure reflection. Connect the
+rule to database structure metadata:
+
+```neon
+parameters:
+    netteDatabaseStructures:
+        default:
+            users:
+                -
+                    name: id
+                    nativetype: INT
+                    nullable: false
+```
+
+The values are structure metadata, not `Explorer` services. In normal projects
+they should be generated dynamically from the application's Nette container;
+the example above only shows the expected shape. Index usage checks are
+intentionally not part of this rule yet.
+
+Values with type `mixed` are checked only when PHPStan has mixed checks enabled
+(`checkExplicitMixed` or `checkImplicitMixed`). This keeps the rule aligned with
+the selected PHPStan level; for example, the default level 8 configuration does
+not report the mixed value, while level 9 enables `checkExplicitMixed`.
+
+For applications with multiple Explorer services, configure named structures and
+map the Explorer variable/property name used in the source code:
+
+```neon
+parameters:
+    netteDatabaseStructures:
+        default: <generated default structure>
+        application1: <generated application1 structure>
+        application2: <generated application2 structure>
+    netteDatabaseSelectionConnectionMap:
+        App\\Repository\\SomeRepository::$application1Explorer: application1
+        App\\Repository\\SomeRepository::$application2Explorer: application2
+```
+
+The mapping is applied to calls such as
+`$this->application1Explorer->table('users')->where(...)`.
+
+#### Example with multiple Nette Database connections
+
+The dynamic loader may use the application's `.context` or `.explorer`
+services internally to generate these metadata arrays. Those runtime services
+are never passed to the PHPStan rule.
+
+```neon
+includes:
+    - vendor/efabrica/phpstan-rules/extension.neon
+    - vendor/efabrica/phpstan-rules/rules.neon
+
+parameters:
+    netteDatabaseStructures:
+        default: <generated default structure>
+        application1: <generated application1 structure>
+        application2: <generated application2 structure>
+
+    netteDatabaseSelectionConnectionMap:
+        App\\Repository\\SomeRepository::$defaultExplorer: default
+        App\\Repository\\SomeRepository::$application1Explorer: application1
+        App\\Repository\\SomeRepository::$application2Explorer: application2
+```
+
+The keys in `netteDatabaseSelectionConnectionMap` are fully qualified PHP class
+names and property names, not Nette service names. For example, with this code:
+
+```php
+final class SomeRepository
+{
+    public function __construct(
+        private Explorer $defaultExplorer,
+        private Explorer $application1Explorer,
+    ) {
+    }
+
+    public function find(int $id): void
+    {
+        $this->defaultExplorer->table('users')->where('id = ?', $id);
+        $this->application1Explorer->table('users')->where('id = ?', $id);
+    }
+}
+```
+
+the map selects `application1` for `$this->application1Explorer`.
+
+PHPStan cannot infer this routing from the DI container. The connection map is
+static routing metadata connecting a PHP property to an entry in
+`netteDatabaseStructures`. If an application has one structure, the map can be
+omitted. With multiple structures, an unmapped property uses the `default`
+structure; the map only needs to contain exceptions. A mapping to a
+non-existent structure reports
+`efabrica.netteDatabaseSelectionMissingStructure`. If multiple structures are
+configured without a `default` structure, an unmapped property reports
+`efabrica.netteDatabaseSelectionMissingConnectionMapping`.
+
+#### Dynamic database configuration
+
+For an application-specific setup, copy the example
+`examples/phpstan-database.php` to
+the application root and include it from PHPStan:
+
+```neon
+includes:
+    - phpstan-database.php
+```
+
+The example loads `app/bootstrap.php`, finds the `Explorer` services through
+`findByType(Explorer::class)`, reads their structure metadata, and returns it as
+`netteDatabaseStructures`. It also converts the configured property-to-service
+references into `netteDatabaseSelectionConnectionMap`.
+
+The container exposes service IDs, but it does not expose which service was
+injected into a particular PHP property. Therefore the example contains a small
+`$explorerProperties` list that must be adjusted for the application. It uses
+service IDs only as the input and emits the connection names used by the
+generated structures; the PHPStan map keys remain `FQCN::$property`.
